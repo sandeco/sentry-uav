@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentry-uav"
+version = "0.0.0"
+description = "Name reservation placeholder for sentry-uav (SENTRY UAV trajectory prediction toolkit). Real release is forthcoming with the SoftwareX paper."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Sandeco", email = "sanderson.macedo@ifg.edu.br" },
+]
+maintainers = [
+    { name = "Sandeco", email = "sanderson.macedo@ifg.edu.br" },
+]
+keywords = [
+    "uav",
+    "drone",
+    "trajectory-prediction",
+    "computer-vision",
+    "calibrated-uncertainty",
+    "sentry",
+]
+classifiers = [
+    "Development Status :: 1 - Planning",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Documentation = "https://github.com/sandeco/sentry-uav"
+Source = "https://github.com/sandeco/sentry-uav"
+Issues = "https://github.com/sandeco/sentry-uav/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
