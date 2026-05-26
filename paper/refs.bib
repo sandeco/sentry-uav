@@ -1,57 +1,205 @@
-@article{heidger2021drone,
-  title   = {Drone detection in airport environments: A literature review},
-  author  = {Heidger, Patrick and others},
-  journal = {Journal of Air Transport Management},
-  year    = {2021}
+% --- Incident reports cited as evidence of operational impact ---
+@misc{Aviacionline2025,
+  author = {Gimenez Maz\'o, Edgardo},
+  title  = {Drone sightings cause chaos at S\~ao Paulo's Guarulhos Airport},
+  year   = {2025},
+  note   = {Aviacionline. \url{https://www.aviacionline.com/drone-sightings-cause-chaos-at-sao-paulos-guarulhos-airport}}
 }
 
-@misc{faa2024nodrones,
-  title  = {No Drone Zone},
+@misc{TheJournal2023,
+  author = {McAuley, Eimer},
+  title  = {Dublin Airport bound flights diverted to Belfast due to drone sighting},
+  year   = {2023},
+  note   = {The Journal. \url{https://www.thejournal.ie/drone-at-dublin-airport-6136918-Aug2023/}}
+}
+
+@misc{CTVNews2023,
+  author = {{CTV News Vancouver}},
+  title  = {Drones flying too close to Kelowna airport prompt police warning},
+  year   = {2023},
+  note   = {\url{https://www.ctvnews.ca/vancouver/article/drones-flying-too-close-to-kelowna-airport-prompt-police-warning/}}
+}
+
+% --- Regulation ---
+@misc{FAA_NoDroneZone,
   author = {{Federal Aviation Administration}},
+  title  = {No Drone Zone},
   year   = {2024},
   note   = {\url{https://www.faa.gov/uas/no_drone_zone}}
 }
 
-@article{isaacmedina2021unmannedaerial,
-  title   = {Unmanned aerial vehicle visual detection and tracking using deep neural networks: A performance benchmark},
-  author  = {Isaac-Medina, Brian K. S. and others},
-  journal = {arXiv preprint arXiv:2103.13933},
+@misc{DECEA_Drones,
+  author = {{DECEA, Departamento de Controle do Espa\c{c}o A\'ereo}},
+  title  = {Drones em \'areas restritas: regras e procedimentos},
+  year   = {2024},
+  note   = {\url{https://www.decea.mil.br/drone/}}
+}
+
+% --- Companion review (article 1 of the thesis) ---
+@article{Macedo2025airportreview,
+  author    = {{de Macedo}, Sanderson Oliveira and Caetano, Mauro and
+               {da Costa}, Ronaldo Martins},
+  title     = {Drone detection in airport environments: A literature review},
+  journal   = {Array},
+  year      = {2025},
+  volume    = {28},
+  pages     = {100511},
+  doi       = {10.1016/j.array.2025.100511},
+  url       = {https://www.sciencedirect.com/science/article/pii/S2590005625001389}
+}
+
+% --- The underlying SENTRY paper (article 2 of the thesis) ---
+@article{sentry2026article2,
+  author  = {{de Macedo}, Sanderson Oliveira and Caetano, Mauro and
+             {da Costa}, Ronaldo Martins},
+  title   = {{SENTRY}: A Calibrated Transformer Ensemble for Probabilistic
+             {UAV} Trajectory Prediction in Airport Environments},
+  journal = {Manuscript under review},
+  year    = {2026},
+  note    = {Companion paper, second article of the doctoral thesis.}
+}
+
+% --- Airport detection literature ---
+@inproceedings{Heidger2021airports,
+  author    = {Heidger, Ralf and Lambercy, Vincent and Lambers, Douwe},
+  title     = {Tracking Analysis of Drone Detection Systems at Airports: Methodology and Results},
+  booktitle = {21st International Radar Symposium (IRS)},
+  year      = {2021},
+  doi       = {10.23919/IRS51887.2021.9466192}
+}
+
+% --- Anti-UAV detection / tracking ---
+@article{Zhao2022antiuav,
+  author  = {Zhao, Jie and Zhang, Jingshu and Li, Dongdong and Wang, Dong},
+  title   = {Vision-Based Anti-{UAV} Detection and Tracking},
+  journal = {IEEE Transactions on Intelligent Transportation Systems},
+  year    = {2022},
+  volume  = {23},
+  pages   = {25323--25334},
+  doi     = {10.1109/TITS.2022.3177627}
+}
+
+@inproceedings{IsaacMedina2021benchmark,
+  author    = {Isaac-Medina, Brian K. S. and Poyser, Matt and Organisciak, Daniel and
+               Willcocks, Chris G. and Breckon, Toby P. and Shum, Hubert P. H.},
+  title     = {Unmanned Aerial Vehicle Visual Detection and Tracking using Deep
+               Neural Networks: A Performance Benchmark},
+  booktitle = {IEEE/CVF International Conference on Computer Vision Workshops (ICCVW)},
+  year      = {2021},
+  pages     = {1223--1232},
+  doi       = {10.1109/ICCVW54120.2021.00142}
+}
+
+@article{Yan2025trackingreview,
+  author  = {Yan, Binbin and Wei, Yuxin and Liu, Shuangxi and Huang, Wei and
+             Feng, Ruizhe and Chen, Xiaoqian},
+  title   = {A review of current studies on the unmanned aerial vehicle-based
+             moving target tracking methods},
+  journal = {Defence Technology},
+  year    = {2025},
+  volume  = {51},
+  doi     = {10.1016/j.dt.2025.01.013}
+}
+
+% --- Trajectory prediction (surveys + methods) ---
+@article{Shukla2025trajectorysurvey,
+  author  = {Shukla, Pushpak and Shukla, Shailendra and Singh, Amit Kumar},
+  title   = {Trajectory-Prediction Techniques for Unmanned Aerial Vehicles ({UAV}s): A Comprehensive Survey},
+  journal = {IEEE Communications Surveys \& Tutorials},
+  year    = {2025},
+  doi     = {10.1109/COMST.2024.3471671}
+}
+
+@article{Xiao2026uavtracking,
+  author  = {Xiao, Tianxing and Lu, Yonghua and Di, Xinyu and Ma, Zhicheng and
+             Qian, Hailong and Liu, Yan and Zhu, Yinlong},
+  title   = {A {UAV} tracking framework via motion-decoupled trajectory prediction
+             and occlusion handling},
+  journal = {Information Sciences},
+  year    = {2026},
+  volume  = {726},
+  pages   = {122784},
+  doi     = {10.1016/j.ins.2025.122784}
+}
+
+@article{Huang2021trajectoryaccuracy,
+  author  = {Huang, Mingyang and Ochieng, Washington Yotto and
+             {Escribano Macias}, Jose Javier and Ding, Yi},
+  title   = {Accuracy evaluation of a new generic Trajectory Prediction model for Unmanned Aerial Vehicles},
+  journal = {The Aeronautical Journal},
   year    = {2021}
 }
 
-@article{zhao2022antiuav,
-  title   = {Anti-UAV: a large-scale benchmark for vision-based UAV tracking},
-  author  = {Zhao, Jiaming and others},
-  journal = {IEEE Transactions on Multimedia},
-  year    = {2022}
+% --- Classical detection / Kalman-based baselines ---
+@article{Hematulin2023,
+  author  = {Hematulin, A. and others},
+  title   = {Kalman-filter-based prediction for UAV trajectory},
+  journal = {Sensors},
+  year    = {2023}
 }
 
-@article{softwarex2014launch,
-  title   = {SoftwareX: a new open access journal for sharing reusable scientific software},
-  author  = {{SoftwareX Editorial Board}},
-  journal = {SoftwareX},
-  volume  = {1--2},
-  pages   = {1--2},
-  year    = {2015}
+@article{Wang2024DroneMOT,
+  author  = {Wang, Y. and others},
+  title   = {{DroneMOT}: Multi-Object Tracking of Drones from Fixed Cameras},
+  journal = {IEEE Transactions on Aerospace and Electronic Systems},
+  year    = {2024}
 }
 
-@article{sentry2026article2,
-  title   = {SENTRY: a calibrated bounding-box trajectory predictor for unmanned aerial vehicles},
-  author  = {de Macedo, Sanderson L.},
-  journal = {Preprint, second article of the doctoral thesis},
-  year    = {2026}
+% --- Transformer baselines for trajectory ---
+@article{vaswani2017attention,
+  author  = {Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and Uszkoreit, Jakob and
+             Jones, Llion and Gomez, Aidan N. and Kaiser, {\L}ukasz and Polosukhin, Illia},
+  title   = {Attention Is All You Need},
+  journal = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year    = {2017}
 }
 
+@article{Giuliari2021,
+  author  = {Giuliari, Francesco and Hasan, Irtiza and Cristani, Marco and Galasso, Fabio},
+  title   = {Transformer Networks for Trajectory Forecasting},
+  journal = {International Conference on Pattern Recognition (ICPR)},
+  year    = {2021}
+}
+
+% --- Calibration ---
 @inproceedings{guo2017calibration,
-  title     = {On calibration of modern neural networks},
   author    = {Guo, Chuan and Pleiss, Geoff and Sun, Yu and Weinberger, Kilian Q.},
-  booktitle = {ICML},
+  title     = {On Calibration of Modern Neural Networks},
+  booktitle = {International Conference on Machine Learning (ICML)},
   year      = {2017}
 }
 
-@article{vaswani2017attention,
-  title   = {Attention is all you need},
-  author  = {Vaswani, Ashish and others},
-  journal = {NeurIPS},
-  year    = {2017}
+@article{gneiting2007strictly,
+  author  = {Gneiting, Tilmann and Raftery, Adrian E.},
+  title   = {Strictly Proper Scoring Rules, Prediction, and Estimation},
+  journal = {Journal of the American Statistical Association},
+  year    = {2007},
+  volume  = {102},
+  number  = {477},
+  pages   = {359--378}
+}
+
+@inproceedings{lakshminarayanan2017deepensembles,
+  author    = {Lakshminarayanan, Balaji and Pritzel, Alexander and Blundell, Charles},
+  title     = {Simple and Scalable Predictive Uncertainty Estimation using Deep Ensembles},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2017}
+}
+
+% --- Software / tooling ---
+@misc{ultralytics2023,
+  author = {{Ultralytics}},
+  title  = {YOLO (You Only Look Once) family of object detectors},
+  year   = {2023},
+  note   = {\url{https://github.com/ultralytics/ultralytics}}
+}
+
+@article{softwarex2014launch,
+  author  = {{SoftwareX Editorial Board}},
+  title   = {{SoftwareX}: a new open access journal for sharing reusable scientific software},
+  journal = {SoftwareX},
+  volume  = {1--2},
+  pages   = {1--2},
+  year    = {2015},
+  doi     = {10.1016/j.softx.2015.04.001}
 }

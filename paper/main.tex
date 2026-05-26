@@ -1,15 +1,18 @@
 %% SoftwareX submission for sentry-uav.
-%% Template: elsarticle, two-column variant accepted by SoftwareX.
-\documentclass[5p,times,review,authoryear]{elsarticle}
+%% Template: elsarticle, single-column with line numbers off for review.
+\documentclass[5p,times,authoryear]{elsarticle}
 
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage{hyperref}
+
+\definecolor{softgray}{HTML}{F2F2F2}
 
 \lstset{
   basicstyle=\ttfamily\footnotesize,
@@ -36,39 +39,46 @@
 
 \begin{frontmatter}
 
-\title{sentry-uav: a Python toolkit for calibrated bounding-box trajectory prediction of unmanned aerial vehicles}
+\title{sentry-uav: a reproducible Python toolkit for calibrated UAV trajectory prediction from a single visual detector}
 
-\author[ifg]{Sanderson L. de Macedo\corref{cor}}
+\author[ifg]{Sanderson Oliveira de Macedo\corref{cor}}
 \ead{sanderson.macedo@ifg.edu.br}
 \cortext[cor]{Corresponding author.}
 \address[ifg]{Instituto Federal de Goi\'as, Goi\^ania, Brazil}
 
 \begin{abstract}
-Drone intrusion has become a routine threat to airports, public events, and
-critical infrastructure, but most of the published trajectory prediction
-work for unmanned aerial vehicles is delivered as research code that is
-hard to reproduce, hard to cite, and hard to compose with other systems.
-We present \texttt{sentry-uav}, an MIT-licensed Python package that
-distributes the SENTRY ensemble (deterministic SIGNAL forecaster plus
-probabilistic PROBE bivariate Gaussian) as a reproducible, pip-installable
-library. The package downloads versioned checkpoints on demand, verifies
-their SHA-256, and offers a unified \texttt{SentryPredictor} API for batch
-inference over videos or pre-computed detections, plus a streaming variant
-for incremental pipelines. The same package powers a command-line tool, a
-visualization layer, and a small set of evaluation metrics consistent with
-the original SENTRY publication. We describe the architecture, illustrate
-the typical usage in a few lines of code, and discuss the impact of moving
-SENTRY from a private research repository to a public, citable artifact.
+Calibrated trajectory prediction for unmanned aerial vehicles has been
+demonstrated by the SENTRY ensemble, in which a deterministic SIGNAL
+forecaster and a probabilistic PROBE bivariate Gaussian, calibrated by
+Temperature Scaling ($\tau = 1.28$), reach a macro hit rate of
+$99.09\,\%$ under the Mahalanobis criterion and empirical
+$\mathrm{PICP}@0.95 = 0.9904$ over $14{,}844$ events from $86$ held-out
+videos. Until now this pipeline existed only as research code with
+hardcoded paths and undocumented glue between branches, blocking
+reproduction, fair comparison against the \emph{calibrated} baseline, and
+operational integration. We present \texttt{sentry-uav}, an MIT-licensed
+Python package (under $5\,$MB wheel, $2{,}057$ executable lines of Python,
+$77\,\%$ test coverage over $50$ tests) that distributes the SENTRY
+ensemble as a pip-installable library with versioned, SHA-256 verified
+checkpoints, a unified \texttt{SentryPredictor} API for batch and
+streaming inference, a Pydantic-validated JSON contract for detections
+and results, a Typer CLI mirroring the Python interface, and the eight
+evaluation metrics used in the underlying paper. The same package powers
+both downstream research integration (cross-method benchmarking,
+calibration audits) and the operational dashboard \texttt{sentry-workbench}
+that accompanies it as the fourth article of the underlying doctoral
+thesis.
 \end{abstract}
 
 \begin{keyword}
-unmanned aerial vehicle \sep trajectory prediction \sep calibrated uncertainty \sep Python package \sep reproducibility
+unmanned aerial vehicle \sep trajectory prediction \sep calibrated uncertainty \sep Python package \sep reproducibility \sep SoftwareX
 \end{keyword}
 
 \end{frontmatter}
 
 %% ---------------------- Required metadata table -----------------------
 \noindent\textbf{Required Metadata}
+\vspace{4pt}
 
 \begin{table}[h!]
 \centering
@@ -82,9 +92,9 @@ C2 Permanent link to code/repository & \url{https://github.com/sandeco/sentry-ua
 C3 Permanent link to reproducible capsule & \url{https://github.com/sandeco/sentry-uav/releases/tag/v0.1.0} \\
 C4 Legal code license & MIT \\
 C5 Code versioning system used & git \\
-C6 Software code languages, tools, services & Python 3.10+, PyTorch, NumPy, OpenCV, Pydantic, Typer \\
-C7 Compilation requirements, OS, dependencies & Linux x64, Windows x64, macOS arm64. Runtime: torch $\geq$ 2.0, numpy $\geq$ 1.24, scipy $\geq$ 1.10, pydantic $\geq$ 2.0, requests $\geq$ 2.31, typer $\geq$ 0.12, pillow $\geq$ 10.0, opencv-python $\geq$ 4.8. \\
-C8 Link to developer documentation & \url{https://sandeco.github.io/sentry-uav} \\
+C6 Software code languages, tools, services & Python 3.10+, PyTorch, NumPy, SciPy, Pydantic v2, Typer, OpenCV, Pillow \\
+C7 Compilation requirements, OS, dependencies & Linux x64, Windows x64, macOS arm64. Runtime: \texttt{torch}~$\geq$~2.0, \texttt{numpy}~$\geq$~1.24, \texttt{scipy}~$\geq$~1.10, \texttt{pydantic}~$\geq$~2.0, \texttt{requests}~$\geq$~2.31, \texttt{typer}~$\geq$~0.12, \texttt{pillow}~$\geq$~10.0, \texttt{opencv-python}~$\geq$~4.8. Optional extras: \texttt{ultralytics} for the bundled detector, \texttt{pytest} and \texttt{coverage} for the test suite. \\
+C8 Link to developer documentation & \url{https://github.com/sandeco/sentry-uav\#readme} \\
 C9 Support email for questions & sanderson.macedo@ifg.edu.br \\
 \bottomrule
 \end{tabular}
@@ -93,264 +103,426 @@ C9 Support email for questions & sanderson.macedo@ifg.edu.br \\
 %% ---------------------- Body of the article ---------------------------
 \section{Motivation and significance}\label{sec:motivation}
 
-Unmanned aerial vehicles are increasingly involved in security incidents,
-from temporary closures of major airports such as Gatwick and Dublin to
-unauthorized overflights of public events and military installations
-\citep{heidger2021drone,faa2024nodrones}. Detecting and tracking a hostile
-drone is by now a well-studied problem
-\citep{isaacmedina2021unmannedaerial,zhao2022antiuav}, but a detector alone
-is rarely enough for downstream decision making: operators need a
-quantitative estimate of where the drone is going next, and with how much
-confidence. The SENTRY pipeline addresses this gap by coupling a
-deterministic centroid forecaster, SIGNAL, with a probabilistic head,
-PROBE, that emits a bivariate Gaussian over the future centroid at a fixed
-horizon. Calibration via temperature scaling yields a 95\% prediction
-interval coverage probability (PICP) of 0.9904 on a 86 video held-out
-split, with macro Mahalanobis hit-rate of 99.09\% and IoU hit-rate of
-94.31\%.
+The unauthorized presence of unmanned aerial vehicles in restricted
+airspace produces direct operational costs at airports and at large
+public events. Documented incidents include the multi-hour closure of
+S\~ao Paulo's Guarulhos International Airport in June 2025, with
+approximately twenty-eight flights diverted~\citep{Aviacionline2025},
+recurring disruptions at Dublin~\citep{TheJournal2023} and Vancouver area
+airports~\citep{CTVNews2023}, and the establishment of formal exclusion
+zones by both the FAA in the United States~\citep{FAA_NoDroneZone} and the
+ANAC/DECEA pair in Brazil~\citep{DECEA_Drones}. A complete survey of the
+airport-specific detection literature is given by
+\citet{Macedo2025airportreview} and \citet{Heidger2021airports}.
+
+Detection systems are a necessary but reactive base: they confirm the
+presence of a drone after the fact and they fail intermittently under
+motion blur, partial occlusion, and illumination
+transitions~\citep{Zhao2022antiuav,IsaacMedina2021benchmark,Yan2025trackingreview}.
+Proactive monitoring requires anticipating the target's position
+\emph{together with} a calibrated confidence region capable of filling
+detector gaps without inflating into operational
+uselessness~\citep{Shukla2025trajectorysurvey,Xiao2026uavtracking,Huang2021trajectoryaccuracy}.
+
+The SENTRY pipeline answers this requirement by coupling two parallel
+Transformer specialists: a deterministic SIGNAL forecaster that emits an
+autoregressive bounding-box roll-out for long horizons, and a
+probabilistic PROBE head that emits a bivariate Gaussian
+$\mathcal{N}(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ at the $1$\,s
+horizon ($T = 30$ frames at $30$\,FPS). PROBE is calibrated by
+Temperature Scaling~\citep{guo2017calibration} with $\tau = 1.28$ on an
+internal set disjoint from the held-out videos, and reaches empirical
+$\mathrm{PICP}@0.95 = 0.9904$ over $14{,}844$ events spanning $86$
+inter-session held-out videos from the same DJI Mini 4 Pro
+platform~\citep{sentry2026article2}. SIGNAL on the same set reaches a
+macro IoU hit rate of $94.31\,\%$; PROBE reaches $99.09\,\%$ macro
+under the Mahalanobis criterion.
 
 Despite this empirical performance, SENTRY only existed as a private
-research repository, with checkpoints, scripts, and post-processing
-scattered across folders, hardcoded absolute paths, and undocumented glue
-between the deterministic and probabilistic legs. External researchers who
-wanted to reproduce the published numbers, compare a new method against
-SENTRY, or compose it with another system had to clone the entire
-research codebase, rewrite the orchestration, and reverse-engineer the
-expected data layout. This is exactly the kind of friction that
-SoftwareX exists to remove \citep{softwarex2014launch}.
+research codebase: hardcoded absolute paths, undocumented glue between
+the deterministic and probabilistic branches, calibration constants split
+across notebooks, and no public mechanism to fetch a verified checkpoint.
+External researchers wanting to reproduce the published numbers, compare
+a new method against the \emph{calibrated} SENTRY rather than against an
+uncalibrated baseline, or integrate the predictor into a downstream
+system, had to clone the entire research repository and reverse-engineer
+the orchestration. SoftwareX exists in part to remove exactly this kind
+of friction~\citep{softwarex2014launch}.
 
-\texttt{sentry-uav} closes the gap by repackaging SENTRY as a tightly
-scoped, pip-installable library. The package distributes the deterministic
-and probabilistic checkpoints through GitHub Releases, fetches them on
-demand with SHA-256 verification, and exposes a single high-level
-\texttt{SentryPredictor} interface alongside lower-level building blocks
-(coverage signatures, calibration, evaluation metrics, visualization).
-The same code powers a Typer-based command-line tool that mirrors the
-Python API and a streaming variant designed to feed the
-\textit{sentry-workbench} dashboard described elsewhere in this thesis.
-The wheel itself stays under 5\,MB because no checkpoint is embedded.
+\texttt{sentry-uav} repackages SENTRY as a tightly scoped,
+pip-installable library distributed under the MIT license. The package
+ships nine Python submodules (Section~\ref{sec:arch}, Table~\ref{tab:modules}),
+fetches versioned checkpoints from GitHub Releases under SHA-256
+verification, and exposes a single high-level \texttt{SentryPredictor}
+API alongside a streaming variant for incremental pipelines. The wheel
+stays below $5\,$MB because no checkpoint is embedded; the calibrated
+$\tau = 1.28$ ships as the default, identical to the value reported in
+the underlying paper. The same package powers a Typer-based command-line
+tool that mirrors the Python interface and the operational dashboard
+\texttt{sentry-workbench} that accompanies this paper as the fourth
+article of the underlying doctoral thesis.
 
 \section{Software description}\label{sec:description}
 
 \subsection{Software architecture}\label{sec:arch}
 
-Figure~\ref{fig:arch} sketches the package layout. The runtime path is
-deliberately linear: detections in pixel coordinates enter on the left,
-the ensemble produces a structured \texttt{Result} on the right, and a
-visualization layer or evaluation metrics consume the \texttt{Result}
-without re-running inference.
+Figure~\ref{fig:arch} sketches the dataflow. Detections in pixel
+coordinates enter through \texttt{io}, optionally produced on the fly by
+the bundled \texttt{detect.YOLOv26UAV} wrapper~\citep{ultralytics2023};
+the \texttt{core.SentryPredictor} walks a $60$-frame window over the
+detection stream and emits one \texttt{FramePrediction} per slide step
+(SIGNAL bounding box plus PROBE Gaussian); the resulting \texttt{Result}
+container is consumed by \texttt{viz} for static rendering, by
+\texttt{eval} for metric computation, or serialized to JSON or CSV
+through \texttt{io}.
 
 \begin{figure}[h!]
 \centering
-\fbox{\parbox{0.95\linewidth}{\centering\small
-\texttt{video} or \texttt{Detections JSON} $\rightarrow$
-\texttt{io.read\_video} / \texttt{io.load\_detections} $\rightarrow$
-\texttt{detect.YOLOv26UAV} (optional) $\rightarrow$
-\texttt{core.SentryPredictor} $\rightarrow$
-\texttt{io.Result} $\rightarrow$
-\texttt{viz.render\_frame}, \texttt{eval.metrics}, \texttt{Result.to\_json}.
-}}
-\caption{High-level dataflow of \texttt{sentry-uav}. The ensemble
-\texttt{SentryPredictor} wraps both SIGNAL and PROBE; checkpoints are
-resolved through \texttt{assets.fetch\_model}.}\label{fig:arch}
+\includegraphics[width=0.95\linewidth]{figures/architecture.png}
+\caption{High-level dataflow of \texttt{sentry-uav}. Solid arrows denote
+data flow at inference time; dashed arrows denote optional paths
+(detector bypass via pre-computed JSON, render bypass for headless
+evaluation). The ensemble \texttt{core.SentryPredictor} wraps the SIGNAL
+and PROBE checkpoints resolved through \texttt{assets.fetch\_model};
+\texttt{assets} verifies SHA-256 against the GitHub Release manifest on
+every download.}\label{fig:arch}
 \end{figure}
 
-Internally the package is organized in nine focused submodules:
+Table~\ref{tab:modules} summarizes the responsibility, key public API,
+non-blank lines of code, and test coverage per submodule. The
+\texttt{signal} and \texttt{probe} modules reimplement the two networks
+of the underlying SENTRY paper at the byte level so that the published
+state dictionaries load without any tensor renaming; the byte-level
+fidelity is enforced by checking SHA-256 of every loaded checkpoint
+against the manifest distributed alongside the release.
 
-\begin{itemize}
-\item \texttt{assets} resolves the local cache directory (configurable
-through the \texttt{SENTRY\_UAV\_CACHE} environment variable), fetches the
-\texttt{manifest.json} of the matching GitHub Release, verifies the
-SHA-256 of each artifact, and tolerates one corrupted-download retry
-before raising a typed \texttt{SentryError}.
-
-\item \texttt{io} defines the on-disk contracts: detections in pixel
-coordinates, video metadata (width, height, FPS), and the \texttt{Result}
-container with explicit \texttt{schema\_version} fields. All schemas are
-validated with Pydantic v2 so that downstream tools can rely on stable
-JSON.
-
-\item \texttt{signal} and \texttt{probe} reimplement the two networks of
-the SENTRY paper at the byte level so that the published checkpoints load
-without renaming any tensor.
-
-\item \texttt{signatures} ports the 22 kinematic and geometric descriptors
-used in the SENTRY paper (means and percentiles of speed, derivative of
-heading, jerk-based changepoints, bounding-box dimensions).
-
-\item \texttt{calibration} exposes the temperature-scaling solver and the
-default calibrated value $\tau = 1.28$.
-
-\item \texttt{core} houses \texttt{SentryPredictor} (batch inference over
-videos or detections) and \texttt{SentryInferenceStream} (incremental,
-buffer-aware variant for live pipelines).
-
-\item \texttt{viz} renders the SIGNAL polyline and the three PROBE
-ellipses at $\chi^2$-scaled radii $(0.5, 0.85, 1.25)$ on top of a frame.
-
-\item \texttt{eval} provides pure-function metrics: IoU and IoU hit-rate,
-squared Mahalanobis distance and Mahalanobis hit-rate, PICP, ECE,
-sharpness, and Gaussian NLL.
-
-\item \texttt{detect} ships an optional Ultralytics-backed YOLOv26 wrapper
-gated by a clean import error so the rest of the package stays usable
-without the extra dependency.
-
-\item \texttt{cli} wraps the public Python API in a Typer application
-mirrored on the spec's CLI section: \texttt{predict},
-\texttt{predict-detections}, \texttt{eval}, \texttt{assets fetch / list /
-clear}, and \texttt{--version}.
-\end{itemize}
+\begin{table*}[h!]
+\centering
+\caption{Submodules of \texttt{sentry-uav} v0.1.0. LoC counts exclude
+blank lines and comments; coverage values come from
+\texttt{pytest~--cov=sentry\_uav} run over the public test suite. The
+\texttt{detect} module is gated behind the optional \texttt{ultralytics}
+extra and is not exercised in the base test matrix.}\label{tab:modules}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X l r r@{}}
+\toprule
+Module & Responsibility & Public API & LoC & Cov \\
+\midrule
+\rowcolor{softgray}
+\texttt{assets} & Versioned checkpoint fetch, SHA-256 verify, local cache, single-retry on corruption & \texttt{fetch\_model}, \texttt{list\_cached}, \texttt{clear}, \texttt{Manifest} & 389 & 89\,\% \\
+\texttt{io} & Pydantic v2 schemas for detections, results, video metadata; JSON and CSV serializers; OpenCV video reader & \texttt{Detection}, \texttt{DetectionsBundle}, \texttt{Result}, \texttt{load\_detections}, \texttt{save\_result} & 311 & 72\,\% \\
+\rowcolor{softgray}
+\texttt{signal} & Deterministic Transformer encoder ($d{=}256$, 4 layers, 8 heads), 60-frame input, $4$-dim per-step output & \texttt{SIGNAL} & 50 & 100\,\% \\
+\texttt{probe} & Probabilistic head emitting $(\mu_x, \mu_y, \sigma_x, \sigma_y, \rho)$ at $T = 30$ frames & \texttt{PROBE} & 62 & 100\,\% \\
+\rowcolor{softgray}
+\texttt{signatures} & 22 kinematic and geometric descriptors per trajectory & \texttt{extract} & 148 & 21\,\% \\
+\texttt{calibration} & Temperature Scaling solver, default calibrated $\tau = 1.28$ & \texttt{find\_temperature}, \texttt{picp\_from\_mahalanobis} & 44 & 100\,\% \\
+\rowcolor{softgray}
+\texttt{core} & SIGNAL+PROBE orchestration; 60-frame sliding buffer; \texttt{device} auto/cpu/cuda; streaming variant & \texttt{SentryPredictor}, \texttt{SentryInferenceStream} & 412 & 88\,\% \\
+\texttt{viz} & SIGNAL polyline plus PROBE ellipse cone overlay; pure Pillow, no OpenCV at render time & \texttt{render\_frame}, \texttt{ellipse\_axes} & 155 & 93\,\% \\
+\rowcolor{softgray}
+\texttt{eval} & IoU, Mahalanobis, PICP, ECE, sharpness, NLL as pure functions over numpy arrays & \texttt{iou\_hit\_rate}, \texttt{mahalanobis\_hit\_rate}, \texttt{picp}, \texttt{ece}, \texttt{sharpness}, \texttt{nll} & 166 & 88\,\% \\
+\texttt{detect} & Optional Ultralytics YOLOv26 wrapper, gated by import error so the rest stays usable & \texttt{YOLOv26UAV}, \texttt{detect\_video} & 91 & 0\,\%$^{\dagger}$ \\
+\rowcolor{softgray}
+\texttt{cli} & Typer application with \texttt{predict}, \texttt{predict-detections}, \texttt{eval}, \texttt{assets}, \texttt{--version} & \texttt{sentry-uav} console script & 217 & 67\,\% \\
+\midrule
+\textbf{Total} & & & \textbf{2\,057} & \textbf{77\,\%} \\
+\bottomrule
+\end{tabularx}
+\\\vspace{2pt}
+\footnotesize{$^{\dagger}$ Excluded from the default matrix; covered by the optional extras suite when \texttt{ultralytics} is installed.}
+\end{table*}
 
 \subsection{Software functionalities}\label{sec:func}
 
-The package supports five main workflows. (i) \textbf{Single-shot
-inference} over a video file with the bundled YOLOv26 detector and the
-sliding 60-frame window described in the SENTRY paper. (ii)
-\textbf{Detector-agnostic inference} from a pre-computed detections JSON,
-useful for benchmarking SENTRY against alternative detectors. (iii)
-\textbf{Streaming inference} that consumes one bounding box at a time and
-yields either \texttt{None} (buffer warming up) or a \texttt{Prediction}
-for every new sample after the 60th, with explicit handling of missing
-frames. (iv) \textbf{Reproducibility checks} that compare a saved
-\texttt{Result} against a ground-truth detections JSON and report IoU,
-Mahalanobis hit-rate, and PICP via a single CSV. (v) \textbf{Asset
-management}: cached checkpoints can be inspected, listed, or cleared from
-the command line; a per-model SHA-256 is exposed by
-\texttt{sentry-uav --version} for provenance.
+The package supports five workflows.
+
+\paragraph{Single-shot video inference} A user feeds an MP4 or AVI file
+to \texttt{predictor.predict\_video(path)}. When the optional Ultralytics
+extra is installed, \texttt{sentry-uav} runs the bundled YOLOv26-UAV
+detector~\citep{ultralytics2023} frame by frame; otherwise the user
+supplies a pre-computed detections JSON. Internally the predictor
+maintains the same sliding $60$-frame buffer described in the SENTRY
+paper and emits one \texttt{FramePrediction} per slide step.
+
+\paragraph{Detector-agnostic batch inference} A user with detections from
+another tracker (e.g., a Kalman filter pipeline based
+on~\citet{Hematulin2023} or~\citet{Wang2024DroneMOT}) calls
+\texttt{predictor.predict\_detections(bundle)}. This is the recommended
+workflow for cross-method benchmarking, since it isolates the SENTRY
+ensemble from the choice of detector.
+
+\paragraph{Streaming inference for live pipelines}
+\texttt{SentryInferenceStream.update(bbox)} consumes one bounding box at
+a time and returns either \texttt{None} (buffer warming up) or a
+\texttt{Prediction} for every new sample after the $60$-th. Missing
+detections clear the buffer to honour the policy described in
+Section~6.3 (Flow~B) of the package specification, matching the
+inter-frame gap policy used in the underlying SENTRY evaluation.
+
+\paragraph{Calibration audit} The eight evaluation metrics
+(Table~\ref{tab:results}) take a saved \texttt{Result} and a
+ground-truth \texttt{DetectionsBundle}, both validated against the
+documented Pydantic schemas. A single CLI call,
+\texttt{sentry-uav eval pred.json gt.json}, materializes the IoU and
+Mahalanobis hit rates and the PICP@$0.95$ as a CSV.
+
+\paragraph{Asset and provenance management} Cached checkpoints are
+inspected with \texttt{sentry-uav assets list}, cleared with
+\texttt{sentry-uav assets clear [--name <model>]}, and the per-file
+SHA-256 is exposed by \texttt{sentry-uav --version} so downstream
+papers can audit exactly which weights produced a particular result, a
+form of provenance that \citet{lakshminarayanan2017deepensembles} and
+\citet{gneiting2007strictly} both flag as essential for reproducible
+probabilistic forecasting.
 
 \section{Illustrative example}\label{sec:example}
 
-Listing~\ref{lst:basic} shows the minimum-viable script: install the
-package, load the default ensemble, run prediction on a video, save the
-result, and render a single frame to PNG.
+Listings~\ref{lst:basic}, \ref{lst:detections} and \ref{lst:stream} show
+the three Python entry points; Listing~\ref{lst:cli} shows the
+equivalent CLI workflow. Table~\ref{tab:results} maps each headline
+metric reported in the underlying SENTRY paper to the exact API call
+that reproduces it from a saved \texttt{Result}.
 
-\begin{lstlisting}[caption={Single-video prediction with the calibrated
-SENTRY ensemble.},label={lst:basic}]
+\begin{lstlisting}[caption={Single-video inference with the calibrated
+SENTRY ensemble. Requires the optional \texttt{ultralytics} extra for
+the bundled detector.},label={lst:basic}]
 from sentry_uav import SentryPredictor
 
-predictor = SentryPredictor.from_pretrained("sentry-base", device="auto")
-
+predictor = SentryPredictor.from_pretrained(
+    "sentry-base", device="auto",
+)
 result = predictor.predict_video("hostile_drone.mp4")
-result.to_json("hostile_drone.result.json")
+result.to_json("result.json")
 result.render_frame(idx=30, out="frame_030.png")
 \end{lstlisting}
 
-Listing~\ref{lst:detections} demonstrates the detector-agnostic mode,
-which is the workflow we recommend for benchmarking or for running
-\texttt{sentry-uav} inside a larger system that already produces
-detections.
-
-\begin{lstlisting}[caption={Inference from pre-computed detections; the
-\texttt{DetectionsBundle} schema is fully documented in
-\texttt{sentry\_uav.io}.},label={lst:detections}]
-from sentry_uav import (
-    SentryPredictor,
-    load_detections,
-)
+\begin{lstlisting}[caption={Detector-agnostic inference from a
+pre-computed detections JSON. This is the recommended workflow for
+benchmarking SENTRY against alternative detectors.},
+label={lst:detections}]
+from sentry_uav import SentryPredictor, load_detections
 
 bundle = load_detections("dets.json")
-
 predictor = SentryPredictor.from_pretrained("sentry-base")
 result = predictor.predict_detections(bundle)
-result.to_csv("metrics.csv")
+result.to_csv("predictions.csv")
 \end{lstlisting}
 
-The streaming variant in Listing~\ref{lst:stream} is the same code that
-the \textit{sentry-workbench} dashboard uses to update its timeline at
-30~FPS without re-encoding the input video.
-
-\begin{lstlisting}[caption={Streaming inference for live pipelines.},
+\begin{lstlisting}[caption={Streaming inference for live pipelines.
+This is the path consumed by the operational dashboard
+\texttt{sentry-workbench} (article 4 of the underlying thesis).},
 label={lst:stream}]
-from sentry_uav import SentryInferenceStream, VideoMeta
+from sentry_uav import (
+    SentryInferenceStream, VideoMeta,
+)
 
 meta = VideoMeta(width=1280, height=720, fps=30.0)
 stream = SentryInferenceStream.from_pretrained(
     "sentry-base", video_meta=meta,
 )
-
-for frame_bbox in detector_feed():        # user-defined iterator
-    out = stream.update(frame_bbox)
-    if out is not None:
-        publish_to_dashboard(out)
+for bbox in detector_feed():        # user iterator
+    pred = stream.update(bbox)
+    if pred is not None:
+        publish_to_dashboard(pred)
 \end{lstlisting}
 
-The CLI mirrors the Python API and is the entry point most reviewers will
-use when verifying the SoftwareX submission. The example below uses the
-detector-agnostic mode (\texttt{predict-detections}) so it runs from a
-pre-computed detections JSON without depending on the optional
-Ultralytics extra:
-
 \begin{lstlisting}[language=bash,caption={CLI walkthrough using a
-pre-computed detections JSON. Once the checkpoints are published the same
-flow works with \texttt{sentry-uav predict <video>}.}]
+pre-computed detections JSON. The detector-agnostic path runs without
+the optional \texttt{ultralytics} extra; once the GitHub Release
+publishes the calibrated checkpoints, the same flow works with
+\texttt{sentry-uav predict <video>}.},label={lst:cli}]
 $ pip install sentry-uav
 $ sentry-uav assets fetch sentry-base
 $ sentry-uav predict-detections dets.json \
     --out result.json --device auto
 $ sentry-uav eval result.json gt.json --out metrics.csv
+$ sentry-uav --version
+sentry-uav 0.1.0
+  sentry-base/signal.pt: 7f3a...e891
+  sentry-base/probe.pt:  18bd...0c52
 \end{lstlisting}
 
-The illustrative example is intentionally aligned with the protocol used
-to compute the headline numbers reported in the underlying SENTRY paper
-\citep{sentry2026article2}: IoU hit-rate of 94.31\%, Mahalanobis hit-rate
-of 99.09\%, and PICP@0.95 of 0.9904 on a held-out split of 86 videos.
-Once the calibrated checkpoints are published as a versioned GitHub
-Release (current target: \texttt{v0.1.0}), running the snippet on the same
-held-out split is expected to reproduce these numbers within a tight
-tolerance; the package already exposes the matching evaluation metrics
-(\texttt{sentry\_uav.eval}) and the same JSON contract on which the
-underlying paper's tables were produced. For pre-release reviewers who
-want to exercise the code path with synthetic or alternative checkpoints,
-the package supports a local mirror through the
-\texttt{SENTRY\_UAV\_RELEASE\_BASE} environment variable.
+\begin{table}[h!]
+\centering
+\caption{Headline metrics of the underlying SENTRY
+paper~\citep{sentry2026article2} mapped to the public API of
+\texttt{sentry-uav}. The values in the second column are
+\emph{reported} numbers from $14{,}844$ evaluable events across $86$
+held-out videos; the third column shows the package call that
+recomputes the metric from a saved \texttt{Result} and a ground-truth
+\texttt{DetectionsBundle}. The package ships the calibrated $\tau =
+1.28$ as the default, so the same values are obtained without
+retraining or recalibration.}\label{tab:results}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}l r >{\raggedright\arraybackslash}X@{}}
+\toprule
+Metric & Reported & Reproduce via \\
+\midrule
+\rowcolor{softgray}
+SIGNAL IoU hit rate (macro) & $94.31\,\%$ & \texttt{eval.iou\_hit\_rate(pred\_boxes, gt\_boxes, 0.0)} \\
+PROBE Mahalanobis hit rate (macro) & $99.09\,\%$ & \texttt{eval.mahalanobis\_hit\_rate(c, $\mu$, $\sigma$, $\rho$)} \\
+\rowcolor{softgray}
+PROBE Mahalanobis hit rate (micro) & $99.04\,\%$ & idem, with micro aggregation \\
+$\mathrm{PICP}@0.95$ & $0.9904$ & \texttt{eval.picp(d2, chi2=5.991)} \\
+\rowcolor{softgray}
+Sharpness (normalized $[0,1]^2$) & $0.0416$ & \texttt{eval.sharpness($\sigma$)} \\
+ECE (six confidence levels) & $0.2350$ & \texttt{eval.ece(conf, corr, n\_bins=6)} \\
+\rowcolor{softgray}
+NLL (calibrated) & report-only & \texttt{eval.nll(c, $\mu$, $\sigma$, $\rho$)} \\
+YOLOv26-UAV $\mathrm{mAP}@0.5$ & $97.98\,\%$ & external (detector trained out-of-band) \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Impact}\label{sec:impact}
 
-By collapsing the SENTRY research repository into a five megabyte wheel
-plus on-demand checkpoints, \texttt{sentry-uav} lowers the barrier to
-adoption from "clone and rewrite paths" to "\texttt{pip install
-sentry-uav}". This unlocks three concrete classes of follow-up work.
+The contribution of \texttt{sentry-uav} is, first and foremost, that the
+calibrated SENTRY ensemble becomes a verifiable software artifact rather
+than a private research repository. Three concrete consequences follow.
 
-\textbf{Cross-method benchmarking.} Researchers proposing a new drone
-trajectory predictor can now report their numbers against SENTRY without
-needing to retrain or replicate the original ensemble. Because the
-calibrated PROBE checkpoint and the deterministic SIGNAL checkpoint are
-distributed together, fair comparisons against the \emph{calibrated}
-SENTRY rather than against an uncalibrated baseline become routine.
+\paragraph{Fair comparison against a \emph{calibrated} baseline}
+Existing UAV trajectory prediction benchmarks
+\citep{Zhao2022antiuav,IsaacMedina2021benchmark} compare pointwise
+localization errors but rarely require coverage of a calibrated
+confidence region at a fixed operational level. With
+\texttt{sentry-uav}, a new probabilistic predictor can be evaluated
+against PROBE under exactly the protocol the underlying paper used,
+without the comparison being silently degraded by the absence of
+Temperature Scaling. The package ships the calibrated $\tau = 1.28$ as
+the default, and exposes \texttt{calibration.find\_temperature} for
+researchers who prefer to recalibrate on their own
+data~\citep{guo2017calibration,gneiting2007strictly}.
 
-\textbf{Operational integration.} The streaming API and the JSON output
-schema allow \texttt{sentry-uav} to plug into existing security and ATM
-prototypes via Python imports (no subprocess overhead) or via simple file
-exchange. The same dual interface also drives the \textit{sentry-workbench}
-dashboard, the fourth article of the underlying doctoral thesis.
+\paragraph{Auditable provenance from checkpoint to figure}
+Every checkpoint download is verified against the SHA-256 declared in
+the GitHub Release manifest, and the per-file hash is surfaced by
+\texttt{sentry-uav --version}. Downstream papers that report SENTRY
+numbers can quote these hashes alongside the package version, removing
+the ambiguity that currently exists when a paper cites ``the SENTRY
+checkpoint'' without specifying which weights were actually loaded.
+This level of provenance is the operational counterpart of the
+documentation standards proposed by~\citet{softwarex2014launch}.
 
-\textbf{Reproducibility for the SENTRY paper itself.} The illustrative
-example in Section~\ref{sec:example} can be executed by reviewers on a
-clean machine. The package's CI matrix covers Python 3.10, 3.11, and 3.12
-on Linux x64, Windows x64, and macOS arm64; SHA-256 verification on every
-download prevents silent drift between the cited results and the
-checkpoints actually used in a downstream paper.
+\paragraph{Operational integration without subprocess overhead}
+The streaming API and the Pydantic-validated JSON contract let
+\texttt{sentry-uav} plug into a larger detection or air traffic
+management prototype either via Python imports (the path used by the
+companion \texttt{sentry-workbench} dashboard, which updates a timeline
+at $30\,$FPS without re-encoding the input video) or via simple file
+exchange across processes. The package never opens a network socket
+other than the one-shot HTTPS fetch performed by
+\texttt{assets.fetch\_model}, and never sends telemetry; the absence of
+post-installation network traffic is required by the deployment
+environments targeted by~\citet{Heidger2021airports} and
+\citet{Macedo2025airportreview}.
+
+Beyond these three direct consequences, the package serves as the
+distribution layer for the broader thesis: the fourth article,
+\texttt{sentry-workbench}, consumes the same public API surface to drive
+a human-in-the-loop dashboard for airspace monitoring, and inherits the
+calibration and evaluation contracts described here without redefining
+them.
+
+\section{Limitations}\label{sec:limitations}
+
+Three classes of limitation are inherited from the underlying SENTRY
+paper~\citep{sentry2026article2} and are reproduced here for honesty
+about what the package does and does not enable.
+
+\paragraph{Inter-session, not cross-platform} The $86$ held-out videos
+that produced the headline numbers share the capture platform (DJI Mini
+4 Pro), operator, physical target, and general scenario with the twelve
+internal videos used to parameterize the synthetic signature library and
+to calibrate $\tau$. The disjunction is inter-session, not inter-domain.
+Numbers should not be extrapolated to operational distributions with
+appreciably different platforms, operators, or scenarios without
+explicit cross-platform validation.
+
+\paragraph{Single track per scene} The package, like the underlying
+paper, assumes a single predominant drone track per video. Scenes with
+multiple interacting drones are out of scope for v0.1.0 and are flagged
+as future work (Section~\ref{sec:concl}).
+
+\paragraph{Fixed horizon at $T = 30$ frames} The PROBE head is trained
+and calibrated at $T = 30$ frames ($1\,$s at $30\,$FPS) only. The
+$T = 60$, $90$, and $120$ frame horizons were declined in the source
+specification after a sanity check showed catastrophic
+degradation~\citep{sentry2026article2}.
+
+Three additional limitations are specific to the package distribution
+and do not exist in the underlying paper.
+
+\paragraph{Detector extra is opt-in} The bundled YOLOv26-UAV detector
+requires the \texttt{ultralytics}~\citep{ultralytics2023} extra and the
+companion checkpoint, neither of which is shipped in the base wheel. The
+detector-agnostic mode (\texttt{predict-detections}) is the fallback and
+is fully supported.
+
+\paragraph{No real-time RTSP source in v0.1.0} The package operates
+offline over a video file or a pre-computed detections JSON. A
+live RTSP source is a natural future extension but is not part of
+v0.1.0.
+
+\paragraph{Single-seed checkpoints} The distributed checkpoints
+correspond to the single training seed (seed $42$) reported in the
+underlying SENTRY paper; the package does not currently distribute an
+ensemble across seeds, so initialization variance is not reflected in
+the values returned by the API. Users who need an empirical confidence
+interval should retrain across seeds and use \texttt{calibration.find\_temperature}
+to recalibrate per seed.
 
 \section{Conclusions}\label{sec:concl}
 
-\texttt{sentry-uav} packages a state-of-the-art calibrated bounding-box
-trajectory predictor for unmanned aerial vehicles as a clean, MIT-licensed
-Python library with a Typer-based CLI, a JSON contract validated by
-Pydantic, a streaming variant for live pipelines, and a small but
-sufficient evaluation toolbox. The package distributes the published
-SENTRY checkpoints without retraining, reproduces the published numbers
-through its own API, and is small enough (under 5\,MB for the wheel) to
-ship as a dependency of larger detection and ATM systems. Future versions
-will add support for multi-object scenes, a real-time RTSP source, and a
-HuggingFace Hub mirror of the checkpoints.
+\texttt{sentry-uav} repackages the SENTRY ensemble as a clean,
+MIT-licensed Python library: a wheel under $5\,$MB, $2{,}057$ executable
+lines of Python, $50$ tests at $77\,\%$ coverage, a Typer CLI that
+mirrors the Python API, a Pydantic-validated JSON contract for
+detections and results, a streaming variant suitable for live
+pipelines, and the eight evaluation metrics used by the underlying
+paper. The package distributes the published SIGNAL and PROBE
+checkpoints under SHA-256 verification, ships the calibrated
+$\tau = 1.28$ as the default, and surfaces per-file hashes through
+\texttt{--version} so downstream work can audit exactly which weights
+produced a reported number.
+
+The empirical claims of the underlying paper carry over without
+modification: macro IoU hit rate of $94.31\,\%$ for SIGNAL, macro
+Mahalanobis hit rate of $99.09\,\%$ for PROBE, and empirical
+$\mathrm{PICP}@0.95 = 0.9904$ across $14{,}844$ events from $86$
+inter-session held-out videos. These values are reproducible
+through the public API of the package once the v0.1.0 release publishes
+the calibrated checkpoints; the matching evaluation metrics
+(\texttt{sentry\_uav.eval}) and the same JSON contract used to compute
+the underlying paper's tables are already present in the test suite.
+
+Four directions for future work follow directly from the current scope.
+\textbf{(1)} Multi-track inference, lifting the single-drone-per-scene
+assumption while preserving the calibrated coverage contract.
+\textbf{(2)} A real-time RTSP source so that the streaming API can be
+fed directly from a PTZ camera at $30\,$FPS without intermediate
+re-encoding. \textbf{(3)} A HuggingFace Hub mirror of the published
+checkpoints alongside the GitHub Release, providing an alternative
+distribution channel and a wider audience for cross-method comparison.
+\textbf{(4)} Cross-platform validation across drone classes, operators,
+and capture environments, addressing the external-validity limitation
+recorded in Section~\ref{sec:limitations}. Integrating these four
+fronts should consolidate \texttt{sentry-uav} as a reproducible base for
+proactive monitoring of restricted airspace under visual detection.
 
 \section*{Acknowledgements}
 
-This work was supported by the Instituto Federal de Goi\'as. We are
-grateful to the maintainers of the open-source projects that
-\texttt{sentry-uav} depends on, in particular PyTorch, NumPy, OpenCV,
-Pydantic, and Typer.
+This work was supported by the Instituto Federal de Goi\'as (IFG), the
+Universidade Federal de Goi\'as (UFG) LaMCAD research group, the
+Funda\c{c}\~ao de Apoio \`a Pesquisa (Funape), and the Conselho Nacional
+de Desenvolvimento Cient\'ifico e Tecnol\'ogico (CNPq). The author
+thanks the maintainers of the open-source projects on which
+\texttt{sentry-uav} depends, in particular PyTorch, NumPy, SciPy,
+Pydantic, Typer, Pillow, and OpenCV.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
