@@ -70,7 +70,7 @@ class Result(BaseModel):
 
     schema_version: str = SCHEMA_VERSION
     model: str = "sentry-base"
-    model_version: str = "0.0.0"
+    model_version: str = "0.1.0"
     ckpt_sha256: dict[str, str] = Field(default_factory=dict)
     video_meta: VideoMeta
     horizon: int = Field(default=30, gt=0)

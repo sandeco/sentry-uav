@@ -7,7 +7,7 @@ applications that only need the lower-level building blocks.
 
 from __future__ import annotations
 
-__version__ = "0.0.0"
+__version__ = "0.1.0"
 
 from sentry_uav.calibration import (
     DEFAULT_TAU,

@@ -30,7 +30,7 @@ def _package_version() -> str:
     try:
         return _pkg_version("sentry-uav")
     except PackageNotFoundError:
-        return "0.0.0"
+        return "0.1.0"
 
 log = logging.getLogger("sentry_uav.assets")
 

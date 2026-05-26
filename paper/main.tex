@@ -276,23 +276,34 @@ for frame_bbox in detector_feed():        # user-defined iterator
 \end{lstlisting}
 
 The CLI mirrors the Python API and is the entry point most reviewers will
-use when verifying the SoftwareX submission:
+use when verifying the SoftwareX submission. The example below uses the
+detector-agnostic mode (\texttt{predict-detections}) so it runs from a
+pre-computed detections JSON without depending on the optional
+Ultralytics extra:
 
-\begin{lstlisting}[language=bash,caption={CLI equivalent of
-Listing~\ref{lst:basic}.}]
+\begin{lstlisting}[language=bash,caption={CLI walkthrough using a
+pre-computed detections JSON. Once the checkpoints are published the same
+flow works with \texttt{sentry-uav predict <video>}.}]
 $ pip install sentry-uav
 $ sentry-uav assets fetch sentry-base
-$ sentry-uav predict hostile_drone.mp4 \
-    --out hostile_drone.result.json \
-    --device auto
-$ sentry-uav eval hostile_drone.result.json gt.json \
-    --out metrics.csv
+$ sentry-uav predict-detections dets.json \
+    --out result.json --device auto
+$ sentry-uav eval result.json gt.json --out metrics.csv
 \end{lstlisting}
 
-Running these snippets on the publicly released 86-video held-out split of
-the SENTRY dataset reproduces the published numbers within a tight
-tolerance: IoU hit-rate of 94.31\%, Mahalanobis hit-rate of 99.09\%, and
-PICP@0.95 of 0.9904 \citep{sentry2026article2}.
+The illustrative example is intentionally aligned with the protocol used
+to compute the headline numbers reported in the underlying SENTRY paper
+\citep{sentry2026article2}: IoU hit-rate of 94.31\%, Mahalanobis hit-rate
+of 99.09\%, and PICP@0.95 of 0.9904 on a held-out split of 86 videos.
+Once the calibrated checkpoints are published as a versioned GitHub
+Release (current target: \texttt{v0.1.0}), running the snippet on the same
+held-out split is expected to reproduce these numbers within a tight
+tolerance; the package already exposes the matching evaluation metrics
+(\texttt{sentry\_uav.eval}) and the same JSON contract on which the
+underlying paper's tables were produced. For pre-release reviewers who
+want to exercise the code path with synthetic or alternative checkpoints,
+the package supports a local mirror through the
+\texttt{SENTRY\_UAV\_RELEASE\_BASE} environment variable.
 
 \section{Impact}\label{sec:impact}
 

@@ -118,16 +118,16 @@ def test_from_pretrained_loads_state_dicts(tmp_path: Path, monkeypatch):
     probe_m = PROBE()
 
     release_root = tmp_path / "release"
-    (release_root / "v0.0.0" / "sentry-base").mkdir(parents=True)
-    signal_path = release_root / "v0.0.0" / "sentry-base" / "signal.pt"
-    probe_path = release_root / "v0.0.0" / "sentry-base" / "probe.pt"
+    (release_root / "v0.1.0" / "sentry-base").mkdir(parents=True)
+    signal_path = release_root / "v0.1.0" / "sentry-base" / "signal.pt"
+    probe_path = release_root / "v0.1.0" / "sentry-base" / "probe.pt"
     torch.save(signal_m.state_dict(), signal_path)
     torch.save(probe_m.state_dict(), probe_path)
     signal_bytes = signal_path.read_bytes()
     probe_bytes = probe_path.read_bytes()
     manifest = {
         "schema_version": "1.0",
-        "version": "0.0.0",
+        "version": "0.1.0",
         "models": {
             "sentry-base": {
                 "files": [
@@ -145,7 +145,7 @@ def test_from_pretrained_loads_state_dicts(tmp_path: Path, monkeypatch):
             }
         },
     }
-    (release_root / "v0.0.0" / "manifest.json").write_text(json.dumps(manifest))
+    (release_root / "v0.1.0" / "manifest.json").write_text(json.dumps(manifest))
 
     handler = _make_handler(release_root)
     httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)

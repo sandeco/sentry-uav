@@ -140,7 +140,7 @@ class SentryPredictor:
         horizon: int = HORIZON,
         buffer_size: int = BUFFER_SIZE,
         model_name: str = "sentry-base",
-        model_version: str = "0.0.0",
+        model_version: str = "0.1.0",
         ckpt_sha256: dict[str, str] | None = None,
     ) -> None:
         self.device = torch.device(device) if isinstance(device, str) else device

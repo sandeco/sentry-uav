@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sentry-uav"
-version = "0.0.0"
-description = "Name reservation placeholder for sentry-uav (SENTRY UAV trajectory prediction toolkit). Real release is forthcoming with the SoftwareX paper."
+version = "0.1.0"
+description = "SENTRY UAV trajectory prediction toolkit: calibrated bounding-box forecasting with SIGNAL + PROBE ensemble."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
