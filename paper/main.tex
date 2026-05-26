@@ -1,0 +1,347 @@
+%% SoftwareX submission for sentry-uav.
+%% Template: elsarticle, two-column variant accepted by SoftwareX.
+\documentclass[5p,times,review,authoryear]{elsarticle}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  language=Python,
+  frame=single,
+  framerule=0pt,
+  backgroundcolor=\color{black!4},
+}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!50!black,
+  citecolor=blue!50!black,
+  urlcolor=blue!50!black,
+}
+
+\journal{SoftwareX}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{sentry-uav: a Python toolkit for calibrated bounding-box trajectory prediction of unmanned aerial vehicles}
+
+\author[ifg]{Sanderson L. de Macedo\corref{cor}}
+\ead{sanderson.macedo@ifg.edu.br}
+\cortext[cor]{Corresponding author.}
+\address[ifg]{Instituto Federal de Goi\'as, Goi\^ania, Brazil}
+
+\begin{abstract}
+Drone intrusion has become a routine threat to airports, public events, and
+critical infrastructure, but most of the published trajectory prediction
+work for unmanned aerial vehicles is delivered as research code that is
+hard to reproduce, hard to cite, and hard to compose with other systems.
+We present \texttt{sentry-uav}, an MIT-licensed Python package that
+distributes the SENTRY ensemble (deterministic SIGNAL forecaster plus
+probabilistic PROBE bivariate Gaussian) as a reproducible, pip-installable
+library. The package downloads versioned checkpoints on demand, verifies
+their SHA-256, and offers a unified \texttt{SentryPredictor} API for batch
+inference over videos or pre-computed detections, plus a streaming variant
+for incremental pipelines. The same package powers a command-line tool, a
+visualization layer, and a small set of evaluation metrics consistent with
+the original SENTRY publication. We describe the architecture, illustrate
+the typical usage in a few lines of code, and discuss the impact of moving
+SENTRY from a private research repository to a public, citable artifact.
+\end{abstract}
+
+\begin{keyword}
+unmanned aerial vehicle \sep trajectory prediction \sep calibrated uncertainty \sep Python package \sep reproducibility
+\end{keyword}
+
+\end{frontmatter}
+
+%% ---------------------- Required metadata table -----------------------
+\noindent\textbf{Required Metadata}
+
+\begin{table}[h!]
+\centering
+\footnotesize
+\begin{tabular}{p{0.30\linewidth}p{0.62\linewidth}}
+\toprule
+\textbf{Nr.} & \textbf{Code metadata description} \\
+\midrule
+C1 Current code version & v0.1.0 \\
+C2 Permanent link to code/repository & \url{https://github.com/sandeco/sentry-uav} \\
+C3 Permanent link to reproducible capsule & \url{https://github.com/sandeco/sentry-uav/releases/tag/v0.1.0} \\
+C4 Legal code license & MIT \\
+C5 Code versioning system used & git \\
+C6 Software code languages, tools, services & Python 3.10+, PyTorch, NumPy, OpenCV, Pydantic, Typer \\
+C7 Compilation requirements, OS, dependencies & Linux x64, Windows x64, macOS arm64. Runtime: torch $\geq$ 2.0, numpy $\geq$ 1.24, scipy $\geq$ 1.10, pydantic $\geq$ 2.0, requests $\geq$ 2.31, typer $\geq$ 0.12, pillow $\geq$ 10.0, opencv-python $\geq$ 4.8. \\
+C8 Link to developer documentation & \url{https://sandeco.github.io/sentry-uav} \\
+C9 Support email for questions & sanderson.macedo@ifg.edu.br \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ---------------------- Body of the article ---------------------------
+\section{Motivation and significance}\label{sec:motivation}
+
+Unmanned aerial vehicles are increasingly involved in security incidents,
+from temporary closures of major airports such as Gatwick and Dublin to
+unauthorized overflights of public events and military installations
+\citep{heidger2021drone,faa2024nodrones}. Detecting and tracking a hostile
+drone is by now a well-studied problem
+\citep{isaacmedina2021unmannedaerial,zhao2022antiuav}, but a detector alone
+is rarely enough for downstream decision making: operators need a
+quantitative estimate of where the drone is going next, and with how much
+confidence. The SENTRY pipeline addresses this gap by coupling a
+deterministic centroid forecaster, SIGNAL, with a probabilistic head,
+PROBE, that emits a bivariate Gaussian over the future centroid at a fixed
+horizon. Calibration via temperature scaling yields a 95\% prediction
+interval coverage probability (PICP) of 0.9904 on a 86 video held-out
+split, with macro Mahalanobis hit-rate of 99.09\% and IoU hit-rate of
+94.31\%.
+
+Despite this empirical performance, SENTRY only existed as a private
+research repository, with checkpoints, scripts, and post-processing
+scattered across folders, hardcoded absolute paths, and undocumented glue
+between the deterministic and probabilistic legs. External researchers who
+wanted to reproduce the published numbers, compare a new method against
+SENTRY, or compose it with another system had to clone the entire
+research codebase, rewrite the orchestration, and reverse-engineer the
+expected data layout. This is exactly the kind of friction that
+SoftwareX exists to remove \citep{softwarex2014launch}.
+
+\texttt{sentry-uav} closes the gap by repackaging SENTRY as a tightly
+scoped, pip-installable library. The package distributes the deterministic
+and probabilistic checkpoints through GitHub Releases, fetches them on
+demand with SHA-256 verification, and exposes a single high-level
+\texttt{SentryPredictor} interface alongside lower-level building blocks
+(coverage signatures, calibration, evaluation metrics, visualization).
+The same code powers a Typer-based command-line tool that mirrors the
+Python API and a streaming variant designed to feed the
+\textit{sentry-workbench} dashboard described elsewhere in this thesis.
+The wheel itself stays under 5\,MB because no checkpoint is embedded.
+
+\section{Software description}\label{sec:description}
+
+\subsection{Software architecture}\label{sec:arch}
+
+Figure~\ref{fig:arch} sketches the package layout. The runtime path is
+deliberately linear: detections in pixel coordinates enter on the left,
+the ensemble produces a structured \texttt{Result} on the right, and a
+visualization layer or evaluation metrics consume the \texttt{Result}
+without re-running inference.
+
+\begin{figure}[h!]
+\centering
+\fbox{\parbox{0.95\linewidth}{\centering\small
+\texttt{video} or \texttt{Detections JSON} $\rightarrow$
+\texttt{io.read\_video} / \texttt{io.load\_detections} $\rightarrow$
+\texttt{detect.YOLOv26UAV} (optional) $\rightarrow$
+\texttt{core.SentryPredictor} $\rightarrow$
+\texttt{io.Result} $\rightarrow$
+\texttt{viz.render\_frame}, \texttt{eval.metrics}, \texttt{Result.to\_json}.
+}}
+\caption{High-level dataflow of \texttt{sentry-uav}. The ensemble
+\texttt{SentryPredictor} wraps both SIGNAL and PROBE; checkpoints are
+resolved through \texttt{assets.fetch\_model}.}\label{fig:arch}
+\end{figure}
+
+Internally the package is organized in nine focused submodules:
+
+\begin{itemize}
+\item \texttt{assets} resolves the local cache directory (configurable
+through the \texttt{SENTRY\_UAV\_CACHE} environment variable), fetches the
+\texttt{manifest.json} of the matching GitHub Release, verifies the
+SHA-256 of each artifact, and tolerates one corrupted-download retry
+before raising a typed \texttt{SentryError}.
+
+\item \texttt{io} defines the on-disk contracts: detections in pixel
+coordinates, video metadata (width, height, FPS), and the \texttt{Result}
+container with explicit \texttt{schema\_version} fields. All schemas are
+validated with Pydantic v2 so that downstream tools can rely on stable
+JSON.
+
+\item \texttt{signal} and \texttt{probe} reimplement the two networks of
+the SENTRY paper at the byte level so that the published checkpoints load
+without renaming any tensor.
+
+\item \texttt{signatures} ports the 22 kinematic and geometric descriptors
+used in the SENTRY paper (means and percentiles of speed, derivative of
+heading, jerk-based changepoints, bounding-box dimensions).
+
+\item \texttt{calibration} exposes the temperature-scaling solver and the
+default calibrated value $\tau = 1.28$.
+
+\item \texttt{core} houses \texttt{SentryPredictor} (batch inference over
+videos or detections) and \texttt{SentryInferenceStream} (incremental,
+buffer-aware variant for live pipelines).
+
+\item \texttt{viz} renders the SIGNAL polyline and the three PROBE
+ellipses at $\chi^2$-scaled radii $(0.5, 0.85, 1.25)$ on top of a frame.
+
+\item \texttt{eval} provides pure-function metrics: IoU and IoU hit-rate,
+squared Mahalanobis distance and Mahalanobis hit-rate, PICP, ECE,
+sharpness, and Gaussian NLL.
+
+\item \texttt{detect} ships an optional Ultralytics-backed YOLOv26 wrapper
+gated by a clean import error so the rest of the package stays usable
+without the extra dependency.
+
+\item \texttt{cli} wraps the public Python API in a Typer application
+mirrored on the spec's CLI section: \texttt{predict},
+\texttt{predict-detections}, \texttt{eval}, \texttt{assets fetch / list /
+clear}, and \texttt{--version}.
+\end{itemize}
+
+\subsection{Software functionalities}\label{sec:func}
+
+The package supports five main workflows. (i) \textbf{Single-shot
+inference} over a video file with the bundled YOLOv26 detector and the
+sliding 60-frame window described in the SENTRY paper. (ii)
+\textbf{Detector-agnostic inference} from a pre-computed detections JSON,
+useful for benchmarking SENTRY against alternative detectors. (iii)
+\textbf{Streaming inference} that consumes one bounding box at a time and
+yields either \texttt{None} (buffer warming up) or a \texttt{Prediction}
+for every new sample after the 60th, with explicit handling of missing
+frames. (iv) \textbf{Reproducibility checks} that compare a saved
+\texttt{Result} against a ground-truth detections JSON and report IoU,
+Mahalanobis hit-rate, and PICP via a single CSV. (v) \textbf{Asset
+management}: cached checkpoints can be inspected, listed, or cleared from
+the command line; a per-model SHA-256 is exposed by
+\texttt{sentry-uav --version} for provenance.
+
+\section{Illustrative example}\label{sec:example}
+
+Listing~\ref{lst:basic} shows the minimum-viable script: install the
+package, load the default ensemble, run prediction on a video, save the
+result, and render a single frame to PNG.
+
+\begin{lstlisting}[caption={Single-video prediction with the calibrated
+SENTRY ensemble.},label={lst:basic}]
+from sentry_uav import SentryPredictor
+
+predictor = SentryPredictor.from_pretrained("sentry-base", device="auto")
+
+result = predictor.predict_video("hostile_drone.mp4")
+result.to_json("hostile_drone.result.json")
+result.render_frame(idx=30, out="frame_030.png")
+\end{lstlisting}
+
+Listing~\ref{lst:detections} demonstrates the detector-agnostic mode,
+which is the workflow we recommend for benchmarking or for running
+\texttt{sentry-uav} inside a larger system that already produces
+detections.
+
+\begin{lstlisting}[caption={Inference from pre-computed detections; the
+\texttt{DetectionsBundle} schema is fully documented in
+\texttt{sentry\_uav.io}.},label={lst:detections}]
+from sentry_uav import (
+    SentryPredictor,
+    load_detections,
+)
+
+bundle = load_detections("dets.json")
+
+predictor = SentryPredictor.from_pretrained("sentry-base")
+result = predictor.predict_detections(bundle)
+result.to_csv("metrics.csv")
+\end{lstlisting}
+
+The streaming variant in Listing~\ref{lst:stream} is the same code that
+the \textit{sentry-workbench} dashboard uses to update its timeline at
+30~FPS without re-encoding the input video.
+
+\begin{lstlisting}[caption={Streaming inference for live pipelines.},
+label={lst:stream}]
+from sentry_uav import SentryInferenceStream, VideoMeta
+
+meta = VideoMeta(width=1280, height=720, fps=30.0)
+stream = SentryInferenceStream.from_pretrained(
+    "sentry-base", video_meta=meta,
+)
+
+for frame_bbox in detector_feed():        # user-defined iterator
+    out = stream.update(frame_bbox)
+    if out is not None:
+        publish_to_dashboard(out)
+\end{lstlisting}
+
+The CLI mirrors the Python API and is the entry point most reviewers will
+use when verifying the SoftwareX submission:
+
+\begin{lstlisting}[language=bash,caption={CLI equivalent of
+Listing~\ref{lst:basic}.}]
+$ pip install sentry-uav
+$ sentry-uav assets fetch sentry-base
+$ sentry-uav predict hostile_drone.mp4 \
+    --out hostile_drone.result.json \
+    --device auto
+$ sentry-uav eval hostile_drone.result.json gt.json \
+    --out metrics.csv
+\end{lstlisting}
+
+Running these snippets on the publicly released 86-video held-out split of
+the SENTRY dataset reproduces the published numbers within a tight
+tolerance: IoU hit-rate of 94.31\%, Mahalanobis hit-rate of 99.09\%, and
+PICP@0.95 of 0.9904 \citep{sentry2026article2}.
+
+\section{Impact}\label{sec:impact}
+
+By collapsing the SENTRY research repository into a five megabyte wheel
+plus on-demand checkpoints, \texttt{sentry-uav} lowers the barrier to
+adoption from "clone and rewrite paths" to "\texttt{pip install
+sentry-uav}". This unlocks three concrete classes of follow-up work.
+
+\textbf{Cross-method benchmarking.} Researchers proposing a new drone
+trajectory predictor can now report their numbers against SENTRY without
+needing to retrain or replicate the original ensemble. Because the
+calibrated PROBE checkpoint and the deterministic SIGNAL checkpoint are
+distributed together, fair comparisons against the \emph{calibrated}
+SENTRY rather than against an uncalibrated baseline become routine.
+
+\textbf{Operational integration.} The streaming API and the JSON output
+schema allow \texttt{sentry-uav} to plug into existing security and ATM
+prototypes via Python imports (no subprocess overhead) or via simple file
+exchange. The same dual interface also drives the \textit{sentry-workbench}
+dashboard, the fourth article of the underlying doctoral thesis.
+
+\textbf{Reproducibility for the SENTRY paper itself.} The illustrative
+example in Section~\ref{sec:example} can be executed by reviewers on a
+clean machine. The package's CI matrix covers Python 3.10, 3.11, and 3.12
+on Linux x64, Windows x64, and macOS arm64; SHA-256 verification on every
+download prevents silent drift between the cited results and the
+checkpoints actually used in a downstream paper.
+
+\section{Conclusions}\label{sec:concl}
+
+\texttt{sentry-uav} packages a state-of-the-art calibrated bounding-box
+trajectory predictor for unmanned aerial vehicles as a clean, MIT-licensed
+Python library with a Typer-based CLI, a JSON contract validated by
+Pydantic, a streaming variant for live pipelines, and a small but
+sufficient evaluation toolbox. The package distributes the published
+SENTRY checkpoints without retraining, reproduces the published numbers
+through its own API, and is small enough (under 5\,MB for the wheel) to
+ship as a dependency of larger detection and ATM systems. Future versions
+will add support for multi-object scenes, a real-time RTSP source, and a
+HuggingFace Hub mirror of the checkpoints.
+
+\section*{Acknowledgements}
+
+This work was supported by the Instituto Federal de Goi\'as. We are
+grateful to the maintainers of the open-source projects that
+\texttt{sentry-uav} depends on, in particular PyTorch, NumPy, OpenCV,
+Pydantic, and Typer.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+
+\end{document}
