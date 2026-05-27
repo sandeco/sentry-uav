@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sentry-uav graphical abstract</title>
+<style>
+  html, body { margin: 0; padding: 24px; background: #ffffff;
+               font-family: "Inter", "Helvetica Neue", Arial, sans-serif; }
+  svg { display: block; margin: 0 auto; background: #ffffff; }
+  body.print { padding: 12px; }
+</style>
+<script>
+  if (new URLSearchParams(location.search).has("print")) {
+    document.addEventListener("DOMContentLoaded",
+      () => document.body.classList.add("print"));
+  }
+</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="640"
+     viewBox="0 0 1500 640">
+  <defs>
+    <style>
+      .title       { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                     font-size: 26px; font-weight: 800; text-anchor: middle;
+                     fill: #111827; letter-spacing: 0.02em; }
+      .panel-title { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                     font-size: 18px; font-weight: 700; letter-spacing: 0.16em;
+                     text-anchor: middle; fill: #6B7280;
+                     text-transform: uppercase; }
+      .label       { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                     font-size: 18px; font-weight: 700; text-anchor: middle;
+                     fill: #111827; }
+      .sublabel    { font-family: "JetBrains Mono", "Consolas", monospace;
+                     font-size: 14px; text-anchor: middle; fill: #374151; }
+      .accent      { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                     font-size: 22px; font-weight: 700; text-anchor: middle;
+                     fill: #DC2626; }
+      .api         { font-family: "JetBrains Mono", "Consolas", monospace;
+                     font-size: 14px; text-anchor: start; fill: #1F2937; }
+      .api-key     { font-family: "JetBrains Mono", "Consolas", monospace;
+                     font-size: 14px; text-anchor: start; fill: #7C3AED;
+                     font-weight: 700; }
+      .arrow       { stroke: #1F2937; stroke-width: 2.5; fill: none; }
+      .box         { stroke-width: 1.8; rx: 12; ry: 12; }
+      .metric      { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                     font-size: 16px; text-anchor: middle; fill: #6B7280; }
+      .metric-val  { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                     font-size: 22px; font-weight: 800; text-anchor: middle;
+                     fill: #16A34A; }
+    </style>
+    <marker id="ga-arrow" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1F2937"/>
+    </marker>
+  </defs>
+
+  <!-- TITLE -->
+  <text class="title" x="750" y="48">
+    sentry-uav: calibrated UAV trajectory prediction in three lines of Python
+  </text>
+
+  <!-- THREE PANELS -->
+  <!-- Panel 1: INPUT -->
+  <g>
+    <text class="panel-title" x="240" y="100">input</text>
+    <rect class="box" x="60" y="120" width="360" height="240"
+          fill="#EEF2FF" stroke="#4F46E5"/>
+    <!-- mock frame -->
+    <rect x="90" y="150" width="300" height="170" fill="#FFFFFF" stroke="#4F46E5"
+          stroke-width="1"/>
+    <!-- mock bbox over a sky-like band -->
+    <rect x="90" y="150" width="300" height="60" fill="#DBEAFE"/>
+    <rect x="90" y="210" width="300" height="110" fill="#F1F5F9"/>
+    <rect x="215" y="195" width="40" height="32" fill="none" stroke="#DC2626"
+          stroke-width="2"/>
+    <text class="sublabel" x="235" y="186" fill="#DC2626">drone</text>
+    <text class="sublabel" x="240" y="345">video.mp4 + YOLOv26 bbox</text>
+  </g>
+
+  <!-- arrow 1->2 -->
+  <path class="arrow" d="M 430 240 L 510 240" marker-end="url(#ga-arrow)"/>
+
+  <!-- Panel 2: PREDICTOR -->
+  <g>
+    <text class="panel-title" x="750" y="100">ensemble</text>
+    <rect class="box" x="520" y="120" width="460" height="240"
+          fill="#FEF2F2" stroke="#DC2626"/>
+    <text class="accent"  x="750" y="160">SentryPredictor</text>
+
+    <rect class="box" x="550" y="190" width="180" height="68"
+          fill="#FFFFFF" stroke="#DC2626"/>
+    <text class="label"    x="640" y="218">SIGNAL</text>
+    <text class="sublabel" x="640" y="240">deterministic</text>
+
+    <rect class="box" x="770" y="190" width="180" height="68"
+          fill="#FFFFFF" stroke="#DC2626"/>
+    <text class="label"    x="860" y="218">PROBE</text>
+    <text class="sublabel" x="860" y="240">probabilistic</text>
+
+    <text class="sublabel" x="750" y="286">Temperature Scaling, tau = 1.28</text>
+    <text class="sublabel" x="750" y="308">60-frame buffer, T = 30 horizon (1 s @ 30 FPS)</text>
+    <text class="sublabel" x="750" y="338" fill="#16A34A">ckpts verified by SHA-256 from GitHub Release</text>
+  </g>
+
+  <!-- arrow 2->3 -->
+  <path class="arrow" d="M 990 240 L 1070 240" marker-end="url(#ga-arrow)"/>
+
+  <!-- Panel 3: OUTPUT (polyline + ellipses) -->
+  <g>
+    <text class="panel-title" x="1260" y="100">calibrated forecast</text>
+    <rect class="box" x="1080" y="120" width="360" height="240"
+          fill="#F0FDF4" stroke="#16A34A"/>
+    <!-- mock frame canvas -->
+    <rect x="1110" y="150" width="300" height="170" fill="#FFFFFF" stroke="#16A34A"
+          stroke-width="1"/>
+    <!-- polyline trajectory (SIGNAL) -->
+    <polyline points="1140,300 1170,285 1200,265 1235,245 1275,225 1320,205 1360,190"
+              fill="none" stroke="#16A34A" stroke-width="2.5"/>
+    <!-- final bbox -->
+    <rect x="1350" y="178" width="30" height="22" fill="none" stroke="#16A34A"
+          stroke-width="2"/>
+    <!-- three ellipses at T, 2T, 3T centered on (1365,189) -->
+    <ellipse cx="1365" cy="189" rx="18" ry="11" fill="none" stroke="#DC2626"
+             stroke-width="2"/>
+    <ellipse cx="1365" cy="189" rx="32" ry="20" fill="none" stroke="#DC2626"
+             stroke-width="1.6" stroke-opacity="0.6"/>
+    <ellipse cx="1365" cy="189" rx="48" ry="30" fill="none" stroke="#DC2626"
+             stroke-width="1.4" stroke-opacity="0.35"/>
+    <text class="sublabel" x="1260" y="345">SIGNAL polyline + PROBE 95 % cone</text>
+  </g>
+
+  <!-- METRICS STRIP -->
+  <g>
+    <line x1="60" y1="400" x2="1440" y2="400" stroke="#E5E7EB" stroke-width="1.5"/>
+    <text class="metric"     x="220"  y="438">PROBE Mahalanobis</text>
+    <text class="metric-val" x="220"  y="468">99.09 %</text>
+    <text class="metric"     x="220"  y="492">macro hit rate</text>
+
+    <text class="metric"     x="520"  y="438">SIGNAL IoU</text>
+    <text class="metric-val" x="520"  y="468">94.31 %</text>
+    <text class="metric"     x="520"  y="492">macro hit rate</text>
+
+    <text class="metric"     x="820"  y="438">empirical PICP@0.95</text>
+    <text class="metric-val" x="820"  y="468">0.9904</text>
+    <text class="metric"     x="820"  y="492">over 14 844 events</text>
+
+    <text class="metric"     x="1120" y="438">wheel size</text>
+    <text class="metric-val" x="1120" y="468">&lt; 5 MB</text>
+    <text class="metric"     x="1120" y="492">checkpoints on demand</text>
+
+    <text class="metric"     x="1380" y="438">test coverage</text>
+    <text class="metric-val" x="1380" y="468">77 %</text>
+    <text class="metric"     x="1380" y="492">50 tests, 2 057 LoC</text>
+  </g>
+
+  <!-- CODE STRIP -->
+  <g>
+    <rect x="60" y="540" width="1380" height="80" fill="#F9FAFB" stroke="#E5E7EB"
+          stroke-width="1.5" rx="10" ry="10"/>
+    <text class="api-key" x="80"  y="570">from</text>
+    <text class="api"     x="120" y="570">sentry_uav</text>
+    <text class="api-key" x="225" y="570">import</text>
+    <text class="api"     x="285" y="570">SentryPredictor</text>
+
+    <text class="api"     x="80"  y="594">predictor = SentryPredictor.from_pretrained(</text>
+    <text class="api"     x="480" y="594" fill="#16A34A">"sentry-base"</text>
+    <text class="api"     x="610" y="594">, device=</text>
+    <text class="api"     x="690" y="594" fill="#16A34A">"auto"</text>
+    <text class="api"     x="740" y="594">)</text>
+
+    <text class="api"     x="780" y="594">result = predictor.predict_video(</text>
+    <text class="api"     x="1080" y="594" fill="#16A34A">"drone.mp4"</text>
+    <text class="api"     x="1200" y="594">);</text>
+    <text class="api"     x="1230" y="594">result.to_json(</text>
+    <text class="api"     x="1335" y="594" fill="#16A34A">"out.json"</text>
+    <text class="api"     x="1410" y="594">)</text>
+  </g>
+</svg>
+</body>
+</html>

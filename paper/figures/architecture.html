@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sentry-uav architecture</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 24px;
+    background: #ffffff;
+    font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+  }
+  svg {
+    display: block;
+    margin: 0 auto;
+    background: #ffffff;
+  }
+  body.print { padding: 16px; }
+</style>
+<script>
+  if (new URLSearchParams(location.search).has("print")) {
+    document.addEventListener("DOMContentLoaded",
+      () => document.body.classList.add("print"));
+  }
+</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" id="fig" width="1400" height="820"
+     viewBox="0 0 1400 820">
+  <defs>
+    <style>
+      .box      { stroke-width: 1.6; rx: 10; ry: 10; }
+      .label    { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                  font-size: 18px; font-weight: 700;
+                  text-anchor: middle; fill: #111827; letter-spacing: 0.04em; }
+      .sublabel { font-family: "JetBrains Mono", "Consolas", monospace;
+                  font-size: 14px; text-anchor: middle; fill: #374151; }
+      .group-title { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                     font-size: 13px; font-weight: 700; letter-spacing: 0.15em;
+                     text-anchor: middle; fill: #6B7280; text-transform: uppercase; }
+      .stage    { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                  font-size: 12px; fill: #6B7280; text-anchor: middle;
+                  letter-spacing: 0.16em; text-transform: uppercase; }
+      .arrow    { stroke: #1F2937; stroke-width: 2.4; fill: none; }
+      .dashed   { stroke-dasharray: 6 4; }
+      .footnote { font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+                  font-size: 13px; fill: #4B5563; text-anchor: middle; }
+      .api      { font-family: "JetBrains Mono", "Consolas", monospace;
+                  font-size: 12px; fill: #2563EB; text-anchor: middle; }
+    </style>
+    <marker id="arrow-end" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1F2937"/>
+    </marker>
+  </defs>
+
+  <!-- STAGE LABELS -->
+  <text class="stage" x="700" y="44">INPUT</text>
+  <text class="stage" x="700" y="220">INGEST &amp; DETECT</text>
+  <text class="stage" x="700" y="396">ENSEMBLE INFERENCE</text>
+  <text class="stage" x="700" y="612">RESULT &amp; CONSUMERS</text>
+
+  <!-- INPUTS row (y=70..160) -->
+  <g>
+    <rect class="box" x="120"  y="70" width="260" height="90" fill="#EEF2FF" stroke="#4F46E5"/>
+    <text class="label"    x="250" y="105">video.mp4 / .avi</text>
+    <text class="sublabel" x="250" y="130">OpenCV-readable</text>
+
+    <rect class="box" x="570"  y="70" width="260" height="90" fill="#EEF2FF" stroke="#4F46E5"/>
+    <text class="label"    x="700" y="105">detections.json</text>
+    <text class="sublabel" x="700" y="130">Pydantic v2 schema</text>
+
+    <rect class="box" x="1020" y="70" width="260" height="90" fill="#EEF2FF" stroke="#4F46E5"/>
+    <text class="label"    x="1150" y="105">live bbox stream</text>
+    <text class="sublabel" x="1150" y="130">user iterator</text>
+  </g>
+
+  <!-- INGEST row (y=250..360) -->
+  <g>
+    <rect class="box" x="120"  y="250" width="260" height="110" fill="#F0FDF4" stroke="#16A34A"/>
+    <text class="label"    x="250" y="288">io.read_video</text>
+    <text class="api"      x="250" y="312">iter_frames</text>
+    <text class="api"      x="250" y="332">read_video_meta</text>
+
+    <rect class="box" x="570"  y="250" width="260" height="110" fill="#F0FDF4" stroke="#16A34A"/>
+    <text class="label"    x="700" y="288">io.load_detections</text>
+    <text class="api"      x="700" y="312">DetectionsBundle</text>
+    <text class="api"      x="700" y="332">load/save_detections</text>
+
+    <rect class="box" x="1020" y="250" width="260" height="110" fill="#FEF3C7" stroke="#D97706"/>
+    <text class="label"    x="1150" y="288">SentryInferenceStream</text>
+    <text class="api"      x="1150" y="312">.update(bbox)</text>
+    <text class="api"      x="1150" y="332">.reset()</text>
+  </g>
+
+  <!-- DETECT optional bridge (y=370..380) -->
+  <text class="footnote" x="250" y="395">via detect.YOLOv26UAV (optional)</text>
+
+  <!-- CORE ENSEMBLE box (y=420..560) -->
+  <g>
+    <rect class="box" x="120" y="420" width="1160" height="160"
+          fill="#FEF2F2" stroke="#DC2626"/>
+    <text class="group-title" x="700" y="448">core.SentryPredictor</text>
+
+    <rect class="box" x="180"  y="466" width="280" height="84" fill="#FFFFFF" stroke="#DC2626"/>
+    <text class="label"    x="320" y="494">SIGNAL</text>
+    <text class="sublabel" x="320" y="516">deterministic 4L Transformer</text>
+    <text class="sublabel" x="320" y="534">60-frame -&gt; (cx, cy, w, h) at T</text>
+
+    <rect class="box" x="560" y="466" width="280" height="84" fill="#FFFFFF" stroke="#DC2626"/>
+    <text class="label"    x="700" y="494">PROBE</text>
+    <text class="sublabel" x="700" y="516">probabilistic 4L Transformer</text>
+    <text class="sublabel" x="700" y="534">60-frame -&gt; N(mu, Sigma) at T=30</text>
+
+    <rect class="box" x="940" y="466" width="280" height="84" fill="#FFFFFF" stroke="#DC2626"/>
+    <text class="label"    x="1080" y="494">calibration</text>
+    <text class="sublabel" x="1080" y="516">Temperature Scaling</text>
+    <text class="sublabel" x="1080" y="534">tau = 1.28 (default)</text>
+  </g>
+
+  <!-- RESULT box (y=620..680) -->
+  <g>
+    <rect class="box" x="450" y="630" width="500" height="70" fill="#F5F3FF" stroke="#7C3AED"/>
+    <text class="label"    x="700" y="662">io.Result</text>
+    <text class="sublabel" x="700" y="684">FramePrediction[] + video_meta + ckpt_sha256</text>
+  </g>
+
+  <!-- CONSUMERS row (y=720..800) -->
+  <g>
+    <rect class="box" x="120"  y="720" width="240" height="80" fill="#FFFFFF" stroke="#7C3AED"/>
+    <text class="label"    x="240" y="754">viz</text>
+    <text class="api"      x="240" y="778">render_frame</text>
+
+    <rect class="box" x="400"  y="720" width="240" height="80" fill="#FFFFFF" stroke="#7C3AED"/>
+    <text class="label"    x="520" y="754">eval</text>
+    <text class="api"      x="520" y="778">iou / mahalanobis / picp</text>
+
+    <rect class="box" x="680"  y="720" width="240" height="80" fill="#FFFFFF" stroke="#7C3AED"/>
+    <text class="label"    x="800" y="754">io.save_result</text>
+    <text class="api"      x="800" y="778">to_json / to_csv</text>
+
+    <rect class="box" x="960"  y="720" width="320" height="80" fill="#FFFFFF" stroke="#7C3AED"/>
+    <text class="label"    x="1120" y="754">cli</text>
+    <text class="api"      x="1120" y="778">sentry-uav predict / eval / assets</text>
+  </g>
+
+  <!-- ARROWS -->
+  <!-- inputs to ingest -->
+  <path class="arrow" d="M 250 160 L 250 250" marker-end="url(#arrow-end)"/>
+  <path class="arrow" d="M 700 160 L 700 250" marker-end="url(#arrow-end)"/>
+  <path class="arrow" d="M 1150 160 L 1150 250" marker-end="url(#arrow-end)"/>
+
+  <!-- ingest to detector and core -->
+  <path class="arrow dashed" d="M 250 360 L 250 420" marker-end="url(#arrow-end)"/>
+  <path class="arrow"        d="M 700 360 L 700 420" marker-end="url(#arrow-end)"/>
+  <path class="arrow"        d="M 1150 360 L 1150 420" marker-end="url(#arrow-end)"/>
+
+  <!-- core to result (centered) -->
+  <path class="arrow" d="M 700 580 L 700 630" marker-end="url(#arrow-end)"/>
+
+  <!-- result to consumers (fan-out) -->
+  <path class="arrow" d="M 600 700 L 240 720" marker-end="url(#arrow-end)"/>
+  <path class="arrow" d="M 650 700 L 520 720" marker-end="url(#arrow-end)"/>
+  <path class="arrow" d="M 750 700 L 800 720" marker-end="url(#arrow-end)"/>
+  <path class="arrow" d="M 800 700 L 1120 720" marker-end="url(#arrow-end)"/>
+
+  <!-- assets footnote -->
+  <text class="footnote" x="700" y="808">
+    assets.fetch_model resolves SIGNAL and PROBE checkpoints from the GitHub Release manifest under SHA-256 verification.
+  </text>
+</svg>
+</body>
+</html>
